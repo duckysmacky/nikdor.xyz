@@ -10,16 +10,17 @@
     "summary": "Self-hosted graph tracker for projects, studies and ideas with dependencies and staleness",
     "description": [
       "A self-hosted web app for tracking projects, studies, and ideas as one connected graph rather than a task list, built to fight the context-switching overload of juggling several parallel pursuits at once. It supports multiple accounts through sign-up, with single-user operation as an optional, locked-down mode rather than a hard constraint. Nodes come in four kinds (ideas, projects, studies, and nested learning paths), each tracking what only that kind needs, and can be promoted from a loose idea into a committed node in place without losing its connections or history.",
-      "Directed edges express real relationships instead of manual status labels: `requires` edges block a dependent node until its dependency is done, `related` edges form soft non-blocking associations, and containment edges nest nodes inside a path. A separate \"poke\" action logs that a node was worked on today independently of any field edit, so nodes left untouched for 14 days surface as stale on the dashboard instead of silently rotting.",
-      "The backend is a Rust API built on Axum and Tokio, with SQLx against PostgreSQL, JWT-based authentication and rate limiting on auth endpoints. The frontend is a SvelteKit app covering a dashboard, an organized card board, a draggable canvas graph view, and a timeline view, all sharing one filter and search bar, plus quick capture, a command palette, and a deep-linkable node detail panel. The project ships as versioned Docker images with Docker Compose deployment and documented VPS self-hosting, and reached a published 1.0.0 release under AGPL-3.0.",
-      "The backend also exposes an MCP server directly at `/mcp`, letting AI agents read and manipulate the node graph: creating, querying, and updating nodes and connections, and helping a user scaffold a whole Loom workspace from a conversation. Authentication runs through a custom OAuth flow or a Loom-issued API token, and the endpoint is bundled together with a companion skill as a Claude plugin, so it connects to the Claude app or website in one step instead of manual MCP client configuration."
+      "Directed edges express real relationships instead of manual status labels: `requires` edges block a dependent node until its dependency is done, `precedes` edges set a soft \"do this first\" order that never blocks, `related` edges form soft non-blocking associations, and containment edges nest nodes inside a path. A separate \"poke\" action logs that a node was worked on today independently of any field edit, so nodes left untouched for 14 days surface as stale on the dashboard instead of silently rotting, and a forgotten poke can be logged at a past date.",
+      "A Planner adds the \"when\" on top of the graph: projects and studies are broken into tasks laid out on a gantt-style chart measured in plain units (weeks, sprints or days) rather than calendar dates, with parallel rows, collapsible sections, drag-to-move and resize, and a draggable Now line that sets task status as time passes. Task progress can optionally drive the node itself: a task in progress makes the node active, finishing all of them marks it done, and completing one counts as a poke.",
+      "The backend is a Rust API built on Axum and Tokio, with SQLx against PostgreSQL, JWT-based authentication and rate limiting on auth endpoints, plus a token-authenticated REST API for scripting. The frontend is a SvelteKit app covering a dashboard, an organized card board, a draggable canvas graph view with sticky notes and annotation arrows, a timeline view, and the planner, with configurable connection and timeline styles, one filter and search bar shared across the board views, quick capture, a command palette, a deep-linkable node detail panel, and an English and Russian interface built with Paraglide. The project ships as versioned Docker images with Docker Compose deployment and documented VPS self-hosting, and is at version 1.4.2 under AGPL-3.0.",
+      "The backend also exposes an optional MCP server directly at `/mcp`, letting AI agents read and manipulate the graph: creating, querying, and updating nodes and connections, scheduling planner tasks, and helping a user scaffold a whole Loom workspace from a conversation. Authentication runs through a custom OAuth flow or a Loom-issued API token, and the endpoint is bundled together with a companion skill as Claude and Codex plugins, so it connects to Claude or Codex in one step instead of manual MCP client configuration."
     ],
     "highlights": [
-      "graph-based tracking with blocking dependencies and soft associations",
-      "rust/axum/sqlx backend with jwt auth and a sveltekit frontend",
-      "built-in mcp endpoint and skill bundled as a one-step claude plugin with oauth/token auth"
+      "graph-based tracking with blocking dependencies and a gantt-style task planner",
+      "rust/axum/sqlx backend with jwt auth and a sveltekit frontend in english and russian",
+      "built-in mcp endpoint and skill bundled as claude and codex plugins with oauth/token auth"
     ],
-    "tags": ["full-stack", "self-hosted", "rust", "svelte", "postgresql", "productivity", "docker", "mcp", "ai-agents"],
+    "tags": ["full-stack", "self-hosted", "rust", "svelte", "postgresql", "productivity", "planning", "docker", "mcp", "ai-agents"],
     "repositoryLink": "https://github.com/duckysmacky/loom"
   },
   {
@@ -71,34 +72,20 @@
     "category": "services",
     "status": "wip",
     "year": "2026 / present",
-    "languages": [
-      "Python",
-      "TypeScript"
-    ],
+    "languages": ["Python", "TypeScript"],
     "summary": "Explainable validation service for product cards in the Honest Sign marking system",
     "description": [
       "A service that checks product cards for the Honest Sign (Честный Знак) national marking system before they reach moderation, focused on the perfumery category. A card is a set of attributes (name, brand, perfumery type, volume, TN VED code, GTIN, country, packaging) plus product photos. Carat runs a set of independent checks on it and returns one result per check: `PASS`, `WARNING`, `REVIEW`, `NOT_CHECKED` or `ERROR`, together with a reason code, a plain-language explanation in Russian, and references to the card fields the verdict is based on. It never accepts or rejects a card itself; the consumer applies its own policy. It is built for the two sides of card submission: sellers and producers who fill in cards and want mistakes caught before submitting, and moderators and Honest Sign services who need consistent, explainable, machine-readable verdicts instead of manual review of every card.",
-      "The checks come from customer requirements and are prioritized by how often each mistake occurs in real Honest Sign data. Text checks compare the brand attribute with the brand in the product name (the most common real error), compare the name with the declared perfumery type, reject the placeholder brand value \"Без товарного знака\", and compare the declared volume with the volume written in the name, parsing units such as ml, l and g. Identifier checks validate the GTIN format and checksum and the TN VED code against the product type. Photo checks decode the barcode printed on the product photo and compare it with the declared GTIN, read the label text with OCR, and assess photo quality and background. When a rule cannot decide, it returns `REVIEW` instead of a guess, so a false warning does not teach users to ignore warnings. Every result stores the algorithm version it was produced with, so an old verdict stays explainable after a rule changes.",
-      "The repository is a monorepo of independently typed and tested parts. The `algorithms` library is pure Python with no server, database or network access: a check is a small class with a stable `check_id`, an `algorithm_version` and a `run(card)` method, registered in one place, with Pydantic as the only core dependency and heavy libraries (Pillow and zxing-cpp for vision, EasyOCR on CPU PyTorch for text recognition) isolated in optional extras. The `backend` is a FastAPI REST API that imports the library in-process, stores cards in PostgreSQL through SQLAlchemy with an entity-attribute-value layout and Alembic migrations (a new card attribute needs no schema change), keeps photos in S3-compatible storage, validates uploaded image bytes, and runs checks through a runner bounded by a concurrency semaphore that turns a crashing check into an `ERROR` result instead of a failed request. The `frontend` is a React 19 and TypeScript app built with Vite and Tailwind, with a product catalog, a card form validated with React Hook Form and Zod, photo upload, and check results highlighted on the fields they refer to. A separate `model` workspace holds research, training and evaluation notebooks and is never deployed or imported. The whole stack starts with Docker Compose, model weights are mounted instead of committed, and CI runs ruff, pyright in strict mode and pytest per project, with versioned release images.",
+      "The checks come from customer requirements and are prioritized by how often each mistake occurs in real Honest Sign data. Text checks reject the placeholder brand value \"Без товарного знака\" and its misspellings through fuzzy Jaro-Winkler matching, compare the declared volume with the volume written in the name (parsing units such as ml, l and g), compare the name with the declared perfumery type using explicit type markers backed by a small TF-IDF and SGD classifier, and validate how the product name is composed. An identifier check validates the GTIN format and checksum. Photo checks decode the barcode printed on the product photo and compare it with the declared GTIN, measure resolution, sharpness and exposure with OpenCV, segment the background with an ISNet model on ONNX Runtime, and run a pinned, checksum-verified AI-image detector locally to flag generated photos. The name composition and AI-image checks are on the development branch, and comparing the brand attribute with the brand in the product name (the most common real error), checking the TN VED code and reading label text with OCR are still in progress. When a rule cannot decide, it returns `REVIEW` instead of a guess, so a false warning does not teach users to ignore warnings. Every result stores the algorithm version it was produced with, so an old verdict stays explainable after a rule changes.",
+      "The repository is a monorepo of independently typed and tested parts. The `algorithms` library is pure Python with no server, database or network access: a check is a small class with a stable `check_id`, an `algorithm_version` and a `run(card)` method, registered in one place, with Pydantic as the only core dependency and heavy libraries (Pillow, OpenCV, ONNX Runtime and zxing-cpp for vision, EasyOCR on CPU PyTorch for text recognition) isolated in optional extras. The `backend` is a FastAPI REST API that imports the library in-process, stores cards in PostgreSQL through SQLAlchemy with an entity-attribute-value layout and Alembic migrations (a new card attribute needs no schema change), keeps photos in S3-compatible storage, validates uploaded image bytes, and runs checks through a runner bounded by a concurrency semaphore that turns a crashing check into an `ERROR` result instead of a failed request. The `frontend` is a React 19 and TypeScript app built with Vite, Tailwind, Radix UI and Zustand, with a product catalog, a card form validated with React Hook Form and Zod, photo upload, and check results highlighted on the fields they refer to. A separate `model` workspace holds research, training and evaluation notebooks and is never deployed or imported. The whole stack starts with Docker Compose, model weights are mounted instead of committed, and CI runs ruff, pyright in strict mode and pytest per project, with versioned release images.",
       "Carat started as a fork of Cogniflex, the AI-content detector. The Java backend and detection code were removed in a full Python rewrite, and the last state of that code is kept under the `legacy/java-backend` tag."
     ],
     "highlights": [
       "explainable, versioned check results with reason codes instead of accept/reject verdicts",
       "pure-python checks library consumed in-process by a fastapi backend",
-      "barcode decoding, ocr and text-consistency checks on product cards and photos"
+      "text-consistency, barcode, photo quality, background and ai-image checks on product cards"
     ],
-    "tags": [
-      "backend",
-      "python",
-      "fastapi",
-      "computer-vision",
-      "ocr",
-      "validation",
-      "data-quality",
-      "react",
-      "docker",
-      "team-project"
-    ],
+    "tags": ["backend", "python", "fastapi", "computer-vision", "ocr", "validation", "data-quality", "react", "docker", "team-project"],
     "repositoryLink": "https://github.com/carat-team/carat"
   },
   {
@@ -206,6 +193,27 @@
     "repositoryLink": "https://github.com/duckysmacky/qt-chat-app"
   },
   {
+    "id": "zapret-gui",
+    "title": "Zapret GUI",
+    "category": "apps",
+    "status": "active",
+    "year": "2026 / present",
+    "languages": ["Rust", "Slint"],
+    "summary": "One-button Windows app that sets up and maintains zapret to restore Discord and YouTube access",
+    "description": [
+      "A Windows desktop app that turns zapret-discord-youtube, a free DPI-circumvention toolkit normally driven by picking and running `.bat` files as administrator, into a one-button program for restoring access to Discord and YouTube on networks that block or throttle them. On first launch it downloads zapret, picks a working bypass strategy and offers to start with Windows; after that a single toggle turns the bypass on and off while the app keeps running in the system tray. It is an unofficial project, not affiliated with zapret or its authors, and its interface is in Russian only.",
+      "It covers everything the original `service.bat` menu offers (the full list of strategies, a game mode for TCP and UDP traffic, IPSet modes, custom domain and exclusion lists, fake packet payloads, strategy tests including a DPI freeze test, hosts file updates with backups, and Discord cache cleanup) and adds its own features on top: automatic strategy selection with a quick mode and a full ranked mode, automatic zapret updates with rollback to older versions, a connection watchdog that periodically checks that Discord and YouTube still open, a diagnostics page that runs the same environment checks as zapret (Windows services, system proxy, conflicting VPNs and filters, secure DNS, install path, the WinDivert driver) with explanations and one-click fixes, and removal of leftover zapret and WinDivert services from older installs.",
+      "It is a Rust workspace of two crates: `core` holds all logic (upstream sync, strategy parsing, running the winws engine, site checks, strategy selection, the watchdog, diagnostics and config) with Windows-only calls behind platform seams that have a real Windows implementation and a Linux mock, and `ui` is a Slint desktop app that binds core state to the interface and handles the tray and window lifecycle. The mock platform, with scenarios such as failed downloads or a crashing engine, lets the app be built, run and tested on Linux, where it was developed before being tested on Windows in a virtual machine. Upstream `.bat` files are parsed as text and never executed, archive extraction rejects path traversal, and files that run elevated live in an admin-only folder. Windows builds are cross-compiled with cargo-xwin and packaged with an Inno Setup installer, CI runs the test suite, and version 1.0.0 is published on GitHub Releases under the MIT license."
+    ],
+    "highlights": [
+      "one-button bypass with automatic strategy selection and a connection watchdog",
+      "rust core behind platform seams with a linux mock for development and tests",
+      "slint desktop ui with tray, diagnostics and one-click fixes"
+    ],
+    "tags": ["rust", "slint", "desktop", "windows", "gui", "networking", "dpi-bypass", "cross-compilation", "installer"],
+    "repositoryLink": "https://github.com/duckysmacky/zapret-gui"
+  },
+  {
     "id": "databoxer",
     "title": "Databoxer",
     "category": "tools",
@@ -294,12 +302,12 @@
     "languages": ["Java"],
     "summary": "Forge 1.12.2 PvP mod adding FPV drones, loitering munitions, armed planes and a cruise missile",
     "description": [
-      "A Minecraft 1.12.2 Forge mod for PvP servers that adds eleven flyable vehicles in three families: hand-flown multirotors (FPV racers and a camera quadcopter that drops bombs), ramp-launched fixed-wing units (loitering munitions, strike and attack planes, a gunship and a recon UAV), and a vertically launched cruise missile. Players pilot them in first person through FPV goggles with an analog-style HUD, signal range and battery drain, or plan waypoint routes on a tactical Mission Planner map, launch from linked ramps from anywhere, re-route units in flight, and watch through their cameras or take over. Recon units mark enemies for the pilot's scoreboard team and locked targets stay tracked out of sight. Counterplay is built in: every vehicle is loud and can be shot down, and remote pilots leave a vulnerable body behind that gives off radio static. It is inspired by the FPV Drones mod for 1.20.1.",
+      "A Minecraft 1.12.2 Forge mod for PvP servers that adds twelve flyable vehicles in four families: hand-flown FPV and DJI drones (racer, standard and recon FPV drones and a camera quadcopter that drops bombs), ramp-launched loitering munitions, armed and recon planes (the Striker, Spitfire, Gunship, Stealth Bomber and Recon UAV) that can take off from and land back on Light and Heavy Runways, and a vertically launched cruise missile. Players pilot them in first person through FPV goggles with an analog-style HUD, signal range and battery drain, or plan waypoint routes on a tactical Mission Planner map, launch from linked ramps and runways from anywhere, re-route units in flight, and watch through their cameras or take control. Recon units mark enemies for the pilot's scoreboard team and locked targets stay tracked out of sight. Counterplay is built in: every vehicle is loud and can be shot down, remote pilots leave a vulnerable body behind, and dedicated counter gear (a Pilot Detector, three EMP devices including a hand-held EMP Gun, and a homing Stinger launcher) finds pilots, disables vehicles, ramps and runways, or shoots aircraft down. A plane shot to 0 HP falls burning with its pilot aboard, and an EMPed vehicle glides down out of control and flies on if the EMP wears off. It is inspired by the FPV Drones mod for 1.20.1.",
       "The mod is built around server-authoritative state: position, orientation, battery, fuel, ammo, payload and route data all live on the server, clients send only intent as rate-limited packets, and every packet is validated and clamped against config bounds. The common/client/server split is strict so a dedicated server never loads client classes, and a reobfuscated-jar server run is used as a leak check. Flight, guidance and autopilot math (hand-flown and fixed-wing flight, cruise missile stages, route autopilot, lock tracking) is pure Java with no Minecraft imports and covered by JUnit 5 tests. Vehicle types and variants are data-driven JSON definitions rather than a Java class each, and all balance numbers live in one TOML config that can be reloaded in game. Models are rendered with GeckoLib from Bedrock geo.json, and map, recon and team features integrate with vanilla scoreboard teams for friendly fire and shared intel.",
-      "The project builds on RetroFuturaGradle with a JDK 8 game toolchain and a JDK 21 Gradle daemon, ships a player-facing changelog, and publishes jars through GitHub Actions release workflow. It is at version 0.2.0 (Gunship, howitzer, cruise missile and Mission Planner ramp linking added in the latest release); a CurseForge and Modrinth release is planned but not yet published."
+      "The project builds on RetroFuturaGradle with a JDK 8 game toolchain and a JDK 21 Gradle daemon, ships a player-facing changelog and a wiki manual, and publishes jars through a GitHub Actions release workflow. It is at version 0.5.2, with recent releases adding runways and plane landing, the EMP Gun and other counter-drone gear, the reworked Spitfire and Striker gun planes, and per-vehicle fuel types; a CurseForge and Modrinth release is planned but not yet published."
     ],
     "highlights": [
-      "eleven flyable vehicles with fpv piloting and a waypoint mission planner",
+      "twelve flyable vehicles with fpv piloting, runways and a waypoint mission planner",
       "server-authoritative design with validated packets and a clean client/server split",
       "pure-java flight and autopilot physics with junit tests and data-driven vehicle types"
     ],
@@ -315,16 +323,16 @@
     "languages": ["Java"],
     "summary": "Forge game-control mod for gun PvP servers with gamemodes, loadouts and live stats, on two Minecraft versions",
     "description": [
-      "A Forge mod that adds a full game-control layer to gun PvP servers and modpacks. It does not add guns itself; it manages the match around a separate weapon mod: round-based gamemodes (Free-for-All, Team Deathmatch and Hostage) with time, lives or kill-target win conditions, a loadout system, live kills, deaths and lives tracking shown through a HUD sidebar and tab scoreboard, and an in-game GUI menu for players and admins. Admin commands control rounds, gamemodes, player stats and spawnpoints, and team modes create vanilla teams automatically and show glowing outlines for teammates. It is both a client and server mod, with all configuration kept server-side as JSON catalogs and game settings that are reloadable at runtime and pushed to every connected client over the network.",
-      "Guncore is developed on two parallel version branches that target different Minecraft versions and different weapon mods, so they share a concept but not a codebase. The 1.12.2 branch builds on Vic's Modern Warfare 2.0 for guns and ammo and on CSG Kits for premade loadouts, referencing both by item registry IDs, and supports two switchable equipment modes: kit-based, and a build-a-class mode where players pick every slot (primary and secondary weapon, lethal, tactical, gadget, utilities, consumable and armor set) from configurable catalogs. The 1.20.1 branch is a larger rewrite on newer Forge: it compiles directly against the TACZ API to build gun and ammo items and to listen for gun kills, owns the whole custom build-a-class equipment system itself, and covers the same gamemodes, lives toggle, spawnpoint utilities and HUD.",
-      "Both branches are actively maintained, with recent work on the build-a-class system, team handling and the scoreboard overlay, and releases are published per branch on GitHub."
+      "A Forge mod that adds a full game-control layer to gun PvP servers and modpacks. It does not add guns itself; it manages the match around whichever weapon mods a server uses: round-based gamemodes (Free-for-All, Team Deathmatch and Hostage) with time, lives or kill-target win conditions, kit-based and build-a-class loadouts, live kills, deaths and lives tracking shown through a HUD sidebar and tab scoreboard, persistent player profiles with server-wide leaderboards, and an in-game GUI menu for players and admins. Admin commands control rounds, gamemodes, player stats and spawnpoints, and team modes create vanilla teams automatically and show glowing outlines for teammates. It is both a client and server mod and almost entirely data-driven: catalogs of weapons, attachments, equipment and kits plus game settings are kept server-side as JSON, reloadable at runtime and pushed to every connected client over the network.",
+      "Guncore is developed on two parallel version branches that target different Minecraft versions and weapon mods, so they share a concept but not a codebase. The 1.12.2 branch is the upstream and most complete one. It works with any weapon mod by referencing guns, ammo (with optional NBT data) and attachments by item registry IDs, uses CSG Kits for premade loadouts, and supports two switchable equipment modes: kit-based, and a build-a-class mode where players pick every slot (primary and secondary weapon, attachments, lethal, tactical, gadget, utilities, consumable and armor set) from configurable catalogs. An optional Rarity Score system prices every pick by its rarity under configurable presets and caps each loadout's total, player profiles keep games, wins, K/D, records and favorite equipment in a bundled SQLite database, and server utilities include automatic ground item cleanup and spawnpoint commands. The 1.20.1 branch is a work-in-progress port on newer Forge: it compiles directly against the TACZ API to build gun and ammo items and to listen for gun kills, and covers the gamemodes, lives toggle, build-a-class loadouts and HUD, with the remaining 1.12.2 features being ported over time.",
+      "The mod is under active development, with releases published per branch on GitHub through a GitHub Actions release workflow; the latest, v0.8.0, added an attachment catalog and selection."
     ],
     "highlights": [
       "round-based ffa, team deathmatch and hostage gamemodes with live stats and gui menu",
-      "two parallel versions: 1.12.2 on vics modern warfare and csg kits, 1.20.1 on tacz",
-      "server-side json catalogs hot-reloaded and synced to all clients"
+      "rarity-score loadouts, attachments and sqlite-backed player profiles and leaderboards",
+      "1.12.2 upstream for any weapon mod, plus a 1.20.1 port built on tacz"
     ],
-    "tags": ["java", "modding", "game-development", "forge", "minecraft", "multiplayer", "gun-pvp", "gamemodes", "networking", "gui"],
+    "tags": ["java", "modding", "game-development", "forge", "minecraft", "multiplayer", "gun-pvp", "gamemodes", "networking", "gui", "sqlite"],
     "repositoryLink": "https://github.com/duckysmacky/guncore-mod"
   },
   {
@@ -346,6 +354,27 @@
     ],
     "tags": ["java", "plugin", "spigot", "minecraft", "game-development", "minigame", "event-driven", "maven"],
     "repositoryLink": "https://github.com/duckysmacky/item-asylum-plugin"
+  },
+  {
+    "id": "modular-movements-revived",
+    "title": "Modular Movements Revived",
+    "category": "gaming",
+    "status": "active",
+    "year": "2026 / present",
+    "languages": ["Java"],
+    "summary": "Maintained fork of a 1.12.2 Forge tactical movement mod adding sit, slide, crawl and lean",
+    "description": [
+      "An unofficial, community-maintained fork of ModularMovements, a Minecraft 1.12.2 Forge mod that adds tactical-shooter style movement: sitting, sliding when crouching while sprinting, going prone to crawl through one-block gaps, and leaning left and right to peek around corners. The original mod is no longer updated, so the fork picks it up from the last published source (version 1.1.1f) for use alongside gun and combat mods. Almost all of the code comes from the original authors, who are credited in the repository.",
+      "The fork's own work fixes armor not rendering on players and the mod overriding camera roll so that other mods could not change it, updates the Forge base, and adds compatibility with Modern Warfare 2.0, Modern Warfare 3.0 and Modern Warfare Cubed: bullets fire from the leaned position, hits register against leaning players, and leaning keeps guns in the right hand where they render correctly. Configuration moved from a JSON profile file to a TOML file with missing options filled with defaults, and operators can apply changes without a restart through `/mmrevived reload_config`. It is at version 1.1.0 and published on CurseForge and Modrinth."
+    ],
+    "highlights": [
+      "sit, slide, crawl and lean movement for 1.12.2 pvp",
+      "modern warfare compatibility with lean-aware shooting and hit registration",
+      "published on curseforge and modrinth with a hot-reloadable toml config"
+    ],
+    "tags": ["java", "modding", "game-development", "forge", "minecraft", "multiplayer", "fork", "maintenance"],
+    "repositoryLink": "https://github.com/duckysmacky/modular-movements-revived-mod",
+    "websiteLink": "https://www.curseforge.com/minecraft/mc-mods/modular-movements-revived"
   },
   {
     "id": "jigsaw",
@@ -649,7 +678,7 @@
     "category": "ai",
     "status": "complete",
     "year": "2026",
-    "languages": ["Markdown"],
+    "languages": ["Markdown", "Shell"],
     "summary": "Agent skill for preserving engineering context across sessions and coding agents",
     "description": [
       "An agent skill for preserving engineering context across long-running tasks, sessions, and coding agents. It creates a self-contained `.context/<ISSUE-ID>/` workspace for each issue, with durable sources of truth for scope and acceptance criteria, findings, attempted approaches, decisions from human conversations, related issues, and the next handoff action.",
@@ -693,7 +722,7 @@
     "summary": "Plugin that keeps laptop awake with the lid closed while an AI coding agent works",
     "description": [
       "A plugin that keeps a Linux laptop from suspending when the lid is closed while an AI coding agent is still working. It takes a systemd-logind inhibitor lock through `systemd-inhibit` using agent hooks (prompt submit, tool use, stop, session end), with an `off` mode, a `task` mode that holds the lock only while a prompt runs, and a `session` mode that holds it until the agent exits. Task locks are short renewable leases so a crash or interrupt cannot leak them, session locks are tied to the agent process, and parallel agents each get their own lock.",
-      "It ships as a plugin with hooks for Claude Code and Codex, including a `/lid-guard` command and a small Claude Code dashboard mod written in TypeScript that shows the lock status with clickable mode toggles. Other agents can use the same bundled shell script through a skill installed with `npx skills`, or a wrapper that holds the lock for the whole agent process."
+      "It ships as a plugin with hooks for Claude Code and Codex, including a `/lid-guard` command and a small Claude Code dashboard mod written in TypeScript that shows the lock status with clickable mode toggles. Other agents can use the same bundled shell script through a skill installed with `npx skills`, or a wrapper that holds the lock for the whole agent process. A standalone `lid-guard.sh` script in the repository root can also turn the guard on and off by hand, independent of any agent, and needs only `systemd-inhibit`."
     ],
     "highlights": [
       "systemd-logind inhibitor locks driven by agent hooks",
