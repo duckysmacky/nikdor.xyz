@@ -1,5 +1,26 @@
 [
   {
+    "id": "satin",
+    "title": "Satin",
+    "category": "apps",
+    "status": "wip",
+    "year": "2026 / present",
+    "languages": ["QML", "JavaScript", "Python"],
+    "summary": "Glass desktop shell for Hyprland built with Quickshell",
+    "description": [
+      "A glass-styled desktop shell for the Hyprland compositor on Linux, built with Quickshell. Its look and ideas come from Smooth, a shell for Windows 11 by fursonek.",
+      "The bar is made of separate glass islands on every monitor, showing apps with live previews, workspaces, system load, AI usage limits and GitHub contributions, and the islands can be reordered by dragging. A central pill shows what matters at the moment, such as music, timers, notifications, login codes, volume and screenshots. Panels grow out of the islands for the player, search, clipboard, quick settings, calendar and weather.",
+      "It also includes a window switcher with live pictures, display configuration that reverts by itself unless confirmed, a game mode, colors taken from the wallpaper in dark and light themes, and a settings window covering the whole shell. The interface is written in QML with JavaScript, Python, GLSL shaders and a Lua integration for the Hyprland config."
+    ],
+    "highlights": [
+      "modular glass bar, pill and panels",
+      "live window previews and display management",
+      "single settings window for the whole shell"
+    ],
+    "tags": ["linux", "hyprland", "quickshell", "qml", "desktop-shell", "ui", "wayland"],
+    "repositoryLink": "https://github.com/duckysmacky/satin"
+  },
+  {
     "id": "loom",
     "title": "Loom",
     "category": "apps",
@@ -96,20 +117,20 @@
     "status": "active",
     "year": "2026 / present",
     "languages": ["Java", "Python", "TypeScript"],
-    "summary": "Research-driven platform for detecting AI-generated text, images and video",
+    "summary": "Open-source platform for detecting AI-generated text and images, with its own models and a browser extension",
     "description": [
-      "An open-source team project for detecting and explaining AI-generated text, images, and video through complementary static and model-based analysis. Cogniflex is designed to return probabilistic assessments with supporting evidence instead of presenting uncertain detector output as an absolute verdict. Manual submission and an in-browser workflow are being developed so people can inspect content without leaving the page they are reading.",
-      "The static-analysis engine is implemented in Java and evaluates deterministic signals such as prompt or assistant leakage, characteristic vocabulary and formatting, stylometric measurements, invisible Unicode characters, watermark patterns, provenance metadata, and generator-specific media artifacts. Each rule reports concrete evidence with its own confidence, severity, and weight, allowing the orchestration layer to combine weak and strong indicators while keeping the result explainable.",
-      "Model-based detection is separated into a Python inference service responsible for preprocessing, model loading, and inference paths for supported media types. A Spring Boot backend exposes REST and OpenAPI interfaces, coordinates the analysis pipeline, and communicates with the ML service over gRPC using shared Protocol Buffers contracts. PostgreSQL stores analysis history, Redis supports infrastructure concerns such as rate limiting, and React and TypeScript clients provide the website and browser-extension interfaces.",
-      "The project includes research notebooks, configurable rules, locale-aware text preprocessing, Docker Compose environments, and tests across rules, preprocessing, orchestration, controllers, and service integration. The architecture and research foundation are implemented incrementally; real-time browser analysis and broader image and video coverage remain active development areas rather than finished claims."
+      "An open-source team project that estimates how likely it is that a text or an image was made by AI. It returns a probabilistic verdict with a confidence score, and for text the evidence behind it, instead of an absolute claim. It can be used through a Chrome extension, a hosted REST API, a self-hosted stack or the published models directly. Video is not supported yet.",
+      "Cogniflex trains and publishes its own CPU-ready detectors on Hugging Face under Apache-2.0: the Litmus family for English text (DeBERTa-v3 and a faster RoBERTa variant) and the Sepia and Sienna families for images (PE-Core ViT-B/16, ViT-S/16 and ResNet-18). On the project's own benchmarks both text models reach 0.998 AUROC, and the image models reach 0.959, 0.938 and 0.888 AUROC respectively. The training code, datasets and evaluation pipelines are kept in a separate public repository.",
+      "The backend is written in Java 25 with Spring Boot 4 and talks to a Python and PyTorch inference service over gRPC using shared Protocol Buffers contracts. Text goes through static rules and the model in parallel: the rules look for leaked chatbot phrases, cliches, hidden characters, unusual formatting and uniform sentence length, and a logistic regression fuses the model output, the static score and the matched rules into one verdict. Images are judged by the model alone. The service validates real file formats, rate-limits requests, does not store submitted content and ships as Docker images with a Compose setup.",
+      "The browser extension, built in TypeScript, outlines text blocks and images on open pages by verdict, shows the confidence on hover and also accepts pasted text or dropped images in its popup. Detection is off until the user turns it on, the server address is configurable and the interface is available in English and Russian. A web interface, a multilingual text model and a versioned public API are still planned."
     ],
     "highlights": [
-      "hybrid explainable rule engine and machine-learning pipeline",
-      "spring boot and python services connected through grpc",
-      "research into linguistic, watermark, provenance and media artifacts"
+      "own text and image detectors on hugging face",
+      "explainable rule and model fusion for text",
+      "browser extension, rest api and self-hosting"
     ],
-    "tags": ["artificial-intelligence", "machine-learning", "content-detection", "browser-extension", "spring-boot", "grpc", "microservices", "full-stack", "research"],
-    "repositoryLink": "https://github.com/duckysmacky/cogniflex"
+    "tags": ["artificial-intelligence", "machine-learning", "content-detection", "pytorch", "browser-extension", "spring-boot", "grpc", "full-stack", "research"],
+    "repositoryLink": "https://github.com/cogniflex-ai"
   },
   {
     "id": "claude-usage-tray",
@@ -560,19 +581,19 @@
     "title": "Advent of Code",
     "category": "learning",
     "status": "complete",
-    "year": "2023 / 2025",
+    "year": "2023 / 2026",
     "languages": ["Rust", "Python"],
-    "summary": "Algorithmic puzzle solutions across three Advent of Code events",
+    "summary": "Algorithmic puzzle solutions across four Advent of Code events",
     "description": [
-      "Solutions to the 2023, 2024, and 2025 Advent of Code programming events, written first in Python and then primarily in Rust. The exercises cover parsing irregular input, selecting appropriate data structures, implementing search and simulation algorithms, and balancing clarity with performance under puzzle-specific constraints. Separate annual repositories preserve the progression from general problem solving toward greater Rust fluency."
+      "Solutions to the Advent of Code programming events from 2023 to 2026, written first in Python and then primarily in Rust. The exercises cover parsing irregular input, selecting appropriate data structures, implementing search and simulation algorithms, and balancing clarity with performance under puzzle-specific constraints. Separate annual repositories preserve the progression from general problem solving toward greater Rust fluency."
     ],
     "highlights": [
-      "solutions spanning the 2023, 2024 and 2025 events",
+      "solutions spanning the 2023 to 2026 events",
       "input parsing, algorithms, search and simulation",
       "progression from python to primarily rust"
     ],
     "tags": ["algorithms", "problem-solving", "rust", "python", "parsing"],
-    "repositoryLink": "https://github.com/duckysmacky/advent-of-code-2025"
+    "repositoryLink": "https://github.com/duckysmacky/advent-of-code-2026"
   },
   {
     "id": "sudoker",
