@@ -752,5 +752,45 @@
     ],
     "tags": ["agent-skill", "ai-agents", "linux", "systemd", "shell", "developer-tools"],
     "repositoryLink": "https://github.com/duckysmacky/lid-guard-plugin"
+  },
+  {
+    "id": "development-skills",
+    "title": "Development Skills",
+    "category": "ai",
+    "status": "complete",
+    "year": "2026",
+    "languages": ["Markdown"],
+    "summary": "Agent skills for everyday development workflows such as changelogs, releases and publishing",
+    "description": [
+      "A hand-curated plugin of simple, self-contained agent skills for common development chores. `generate-changelog` turns git commit history into a plain-language changelog, `bump-version` updates the version and `CHANGELOG.md`, then commits and tags without pushing, and `init-release-workflow` adds a GitHub Actions workflow that publishes Docker images to GHCR and drafts a release. `plugin-publish` prepares a skill or plugin repository for publishing with manifests, install instructions and a marketplace entry, and `consult` gives advice and critique without editing files.",
+      "The plugin also includes a read-only `consultant` agent for independent second opinions. It ships for Claude Code, Codex and Antigravity, and as plain skills for other agents through `npx skills`."
+    ],
+    "highlights": [
+      "changelog, version bump and release workflow automation",
+      "read-only consultant agent for second opinions",
+      "one repository packaged for claude code, codex and antigravity"
+    ],
+    "tags": ["agent-skill", "ai-agents", "developer-tools", "release-automation", "github-actions"],
+    "repositoryLink": "https://github.com/duckysmacky/development-skills"
+  },
+  {
+    "id": "orchestration-skills",
+    "title": "Orchestration Skills",
+    "category": "ai",
+    "status": "complete",
+    "year": "2026",
+    "languages": ["Markdown"],
+    "summary": "Agent skills for letting AI agents work on their own and orchestrate other agents",
+    "description": [
+      "A plugin of skills for agent autonomy and multi-agent work. `autonomous` asks for everything it needs once and then completes the task without further user involvement, `subtasking` splits work into separate tasks and supervises one subagent for each in parallel on cheaper models, and `subagent-assist` keeps the main agent on a big task while delegating suitable parts to other agents, picked by model level, tool features and token savings.",
+      "The skills do not depend on a specific way of spawning subagents and use whatever the environment provides, such as T3 Code, Paseo, Herdr or native subagents. The plugin ships for Claude Code, Codex and Antigravity, and as plain skills for other agents through `npx skills`."
+    ],
+    "highlights": [
+      "autonomous task execution after a single round of questions",
+      "parallel subagent delegation with cost-aware model choice",
+      "works with any way of spawning subagents"
+    ],
+    "tags": ["agent-skill", "ai-agents", "multi-agent", "orchestration", "developer-tools"],
+    "repositoryLink": "https://github.com/duckysmacky/orchestration-skills"
   }
 ]
